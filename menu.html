@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Menú - TO GO</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyDjECe26DDLwqWcC5qAVeDGK0UNLVd5FdI",
+    authDomain: "togoreceptor.firebaseapp.com",
+    databaseURL: "https://togoreceptor-default-rtdb.firebaseio.com",
+    projectId: "togoreceptor",
+    storageBucket: "togoreceptor.firebasestorage.app",
+    messagingSenderId: "500361533715",
+    appId: "1:500361533715:web:ab94c30e69ba5aaeda62e6",
+    measurementId: "G-JRMMDZGGS8"
+  };
+  let db=null;
+  try{ firebase.initializeApp(firebaseConfig); db=firebase.database(); }catch(e){ console.warn('Firebase no disponible:',e); }
+</script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
+:root{--cream:#FBF3E7;--cream2:#fff;--ink:#221A28;--pink:#E5148C;--pink-soft:#fce4f3}
+html,body{font-family:'Poppins',sans-serif;background:var(--cream);color:var(--ink);min-height:100vh;margin:0}
+.brand-font{font-family:'Poppins',sans-serif;font-weight:800;letter-spacing:-.02em}
+.cart-overlay{position:fixed;inset:0;background:rgba(34,26,40,.4);z-index:150;opacity:0;pointer-events:none;transition:opacity .35s}
+.cart-overlay.active{opacity:1;pointer-events:auto}
+#cart-panel{position:fixed;right:-440px;top:0;bottom:0;width:420px;max-width:100vw;background:var(--cream2);border-left:3px solid var(--pink);z-index:200;transition:right .4s cubic-bezier(.4,0,.2,1);overflow-y:auto;display:flex;flex-direction:column}
+#cart-panel.open{right:0}
+.qty-btn{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1rem;line-height:1;transition:all .15s}
+.cart-badge{position:absolute;top:-8px;right:-8px;background:var(--pink);color:#fff;border-radius:50%;width:20px;height:20px;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.item-row{border-bottom:1px solid rgba(34,26,40,.12)}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--pink);color:#fff;padding:10px 22px;border-radius:99px;font-weight:600;font-size:.9rem;z-index:999;transition:transform .35s;pointer-events:none;box-shadow:0 8px 24px rgba(229,20,140,.4)}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.tortilla-btn{border:1.5px solid rgba(229,20,140,.45);border-radius:8px;padding:3px 10px;font-size:.72rem;cursor:pointer;transition:all .15s;background:transparent;color:var(--ink)}
+.tortilla-btn.sel{background:var(--pink);color:#fff;border-color:var(--pink)}
+.add-btn{background:var(--pink);color:#fff;transition:transform .15s}.add-btn:hover{transform:scale(1.08)}
+.sec-img{width:100%;height:150px;object-fit:cover;border-radius:20px}
+.sec-fallback{width:100%;height:110px;border-radius:20px;background:linear-gradient(120deg,var(--pink),#7a0e4d);display:flex;align-items:center;justify-content:center}
+.tipo-btn{border:2px solid rgba(34,26,40,.2);border-radius:14px;padding:10px;font-weight:600;font-size:.9rem;cursor:pointer;transition:all .15s;flex:1;text-align:center}
+.tipo-btn.sel{border-color:var(--pink);background:var(--pink);color:#fff}
+.inp-c{background:#fff;border:1px solid rgba(34,26,40,.2);color:var(--ink)}
+.inp-c:focus{outline:none;border-color:var(--pink)}
+.inp-c::placeholder{color:rgba(34,26,40,.35)}
+.prod-card{background:#fff;border-radius:16px;border:1px solid rgba(34,26,40,.08);transition:box-shadow .2s}
+.prod-card.off{opacity:.55}
+</style>
+</head>
+<body class="overflow-x-hidden">
+
+<header class="fixed top-0 left-0 right-0 z-50" style="background:rgba(251,243,231,.92);backdrop-filter:blur(10px);border-bottom:1px solid rgba(34,26,40,.1)">
+  <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+    <a id="back-link" href="index.html" class="flex items-center gap-2 hover:opacity-70" style="color:var(--ink)"><i class="fas fa-arrow-left text-2xl"></i></a>
+    <img src="log.png" alt="TO GO" class="h-11 w-auto" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'brand-font text-2xl',textContent:'TO GO',style:'color:var(--pink)'}))">
+    <button onclick="openCart()" class="relative p-2" style="color:var(--ink)"><i class="fas fa-shopping-bag text-2xl"></i><span id="cart-badge" class="cart-badge hidden">0</span></button>
+  </div>
+</header>
+
+<main class="pt-24 pb-24 px-4 sm:px-6 max-w-4xl mx-auto">
+  <h1 class="brand-font text-5xl sm:text-6xl text-center mb-1" style="color:var(--ink)">Gorditas</h1>
+  <p class="text-center mb-8 text-sm tracking-[.25em] uppercase" style="color:var(--pink)">Harina · Maíz · Al carbón</p>
+  <div id="sections"></div>
+</main>
+
+<div class="cart-overlay" id="cart-overlay" onclick="closeCart()"></div>
+<div id="cart-panel">
+  <div class="p-5 flex items-center justify-between" style="border-bottom:1px solid rgba(34,26,40,.12)">
+    <h2 class="brand-font text-2xl" style="color:var(--ink)">Tu Pedido</h2>
+    <button onclick="closeCart()" class="text-3xl leading-none" style="color:var(--ink)">×</button>
+  </div>
+  <div class="px-5 py-4 space-y-3" style="border-bottom:1px solid rgba(34,26,40,.12)">
+    <div><label class="block text-xs uppercase tracking-widest mb-1" style="color:var(--pink)">Nombre *</label>
+      <input id="c-name" type="text" placeholder="Tu nombre" class="inp-c w-full rounded-xl px-4 py-2 text-sm"></div>
+    <div><label class="block text-xs uppercase tracking-widest mb-1" style="color:var(--pink)">Celular *</label>
+      <input id="c-phone" type="tel" inputmode="numeric" placeholder="10 dígitos" class="inp-c w-full rounded-xl px-4 py-2 text-sm"></div>
+    <div><label class="block text-xs uppercase tracking-widest mb-1" style="color:var(--pink)">Empresa <span class="opacity-50 normal-case">(opcional)</span></label>
+      <input id="c-empresa" type="text" placeholder="¿De qué empresa nos piden?" class="inp-c w-full rounded-xl px-4 py-2 text-sm"></div>
+    <div>
+      <label class="block text-xs uppercase tracking-widest mb-1" style="color:var(--pink)">¿Cómo lo quieres? *</label>
+      <div class="flex gap-2">
+        <div class="tipo-btn" id="tipo-llevar" onclick="setTipo('llevar')"><i class="fas fa-motorcycle"></i><br>Para llevar</div>
+        <div class="tipo-btn" id="tipo-recoger" onclick="setTipo('recoger')"><i class="fas fa-store"></i><br>Recoger</div>
+      </div>
+    </div>
+    <div id="geo-wrap" class="hidden">
+      <button onclick="shareLocation()" id="geo-btn" class="w-full rounded-xl px-4 py-2 text-sm font-semibold" style="background:var(--pink-soft);color:var(--pink);border:1px dashed var(--pink)"><i class="fas fa-location-dot"></i> Compartir mi ubicación</button>
+      <p id="geo-status" class="text-xs mt-1" style="color:rgba(34,26,40,.6)"></p>
+    </div>
+  </div>
+  <div id="cart-items" class="px-5 py-4 space-y-2 flex-1">
+    <p class="text-center py-8 text-sm" style="color:rgba(34,26,40,.4)">Tu carrito está vacío</p>
+  </div>
+  <div class="px-5 pb-3 pt-3" style="border-top:1px solid rgba(34,26,40,.12)">
+    <label class="block text-xs uppercase tracking-widest mb-1" style="color:var(--pink)">Notas del pedido</label>
+    <textarea id="c-notes" rows="2" placeholder="Ej. sin chile, extra salsa..." class="inp-c w-full rounded-xl px-4 py-2 text-sm resize-none"></textarea>
+  </div>
+  <div class="px-5 pb-8 pt-1">
+    <div class="flex justify-between items-center mb-3"><span class="text-sm" style="color:rgba(34,26,40,.7)">Total</span><span id="cart-total" class="text-2xl font-bold" style="color:var(--ink)">$0</span></div>
+    <button onclick="sendOrder()" class="w-full py-4 rounded-2xl font-bold text-lg" style="background:var(--pink);color:#fff"><i class="fas fa-paper-plane mr-2"></i>Enviar pedido</button>
+    <button onclick="clearCart()" class="w-full mt-3 py-2 text-sm" style="color:rgba(34,26,40,.5)">Vaciar carrito</button>
+  </div>
+</div>
+
+<button id="float-cart" onclick="openCart()" class="hidden fixed left-1/2 -translate-x-1/2 bottom-5 z-[250] items-center gap-2 font-bold px-5 py-3 rounded-full shadow-2xl hover:scale-105 transition-transform" style="background:var(--pink);color:#fff">
+  <i class="fas fa-shopping-bag"></i><span id="float-cart-count">0</span><span class="opacity-50">·</span><span id="float-cart-total">$0</span><span class="ml-1">Ver pedido →</span>
+</button>
+
+<!-- Pantalla de espera (bloqueo tras ordenar) -->
+<div id="wait-screen" class="hidden fixed inset-0 z-[500] flex items-center justify-center p-6" style="background:var(--ink);color:#fff">
+  <div class="text-center max-w-md w-full">
+    <div id="wait-icon" class="text-7xl mb-6">🍳</div>
+    <h1 id="wait-title" class="brand-font text-4xl sm:text-5xl mb-3">Tu pedido está en preparación</h1>
+    <p id="wait-sub" class="text-lg mb-6" style="color:rgba(255,255,255,.75)">La cocina está preparando tu pedido.</p>
+    <div id="wait-timer" class="hidden brand-font text-6xl mb-6" style="color:#ff5bb0"></div>
+    <div id="wait-items" class="text-left inline-block mx-auto"></div>
+  </div>
+</div>
+
+<!-- Pantalla de enlace expirado -->
+<div id="expired-screen" class="hidden fixed inset-0 z-[510] flex items-center justify-center p-6" style="background:var(--cream)">
+  <div class="text-center max-w-md">
+    <div class="text-7xl mb-4">⏳</div>
+    <h1 class="brand-font text-4xl mb-3" style="color:var(--pink)">Enlace expirado</h1>
+    <p class="text-lg mb-6" style="color:rgba(34,26,40,.7)">Este enlace de menú ya venció (dura 3 horas). Pide uno nuevo para hacer tu pedido.</p>
+    <button onclick="newLink()" class="px-6 py-3 rounded-2xl font-bold text-lg" style="background:var(--pink);color:#fff"><i class="fas fa-rotate-right mr-2"></i>Obtener enlace nuevo</button>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+/* ============ Menú por defecto (se sincroniza con el admin) ============ */
+const G=p=>[{label:"Harina $"+p,price:p},{label:"Maíz $"+p,price:p},{label:"Al carbón $"+p,price:p}];
+let MENU_DATA={
+  especiales:[{name:"Barbacoa",price:28,sizes:G(28)},{name:"Bistek con Guacamole",price:28,sizes:G(28)},{name:"Carne Asada",price:28,sizes:G(28)}],
+  clasicas:[{name:"Papas Verdes",price:20,sizes:G(20)},{name:"Pella",price:20,sizes:G(20)},{name:"Huevo",price:20,sizes:G(20)},{name:"Frijoles",price:20,sizes:G(20)},{name:"Picadillo",price:20,sizes:G(20)},{name:"Discada",price:20,sizes:G(20)},{name:"Prensado",price:20,sizes:G(20)},{name:"Papas Rojas",price:20,sizes:G(20)},{name:"Machaca",price:20,sizes:G(20)},{name:"Nutella",price:20,sizes:G(20)},{name:"Choriqueso",price:20,sizes:G(20)},{name:"Jamón con Queso",price:20,sizes:G(20)},{name:"Pastor",price:20,sizes:G(20)},{name:"Chilaquiles Verdes",price:20,sizes:G(20)},{name:"Queso",price:20,sizes:G(20)},{name:"Hawaiiana",price:20,sizes:G(20)}],
+  drinks:[{name:"Pepino con Limón",price:39},{name:"Pink Lemonade",price:39},{name:"Fresa",price:39},{name:"Limón",price:39},{name:"Café Frío",price:39}],
+  cafe:[{name:"Café Caliente",price:25}],
+  frappes:[{name:"Hershey",price:58},{name:"Fresa",price:58},{name:"Frappuccino",price:58},{name:"Plátano con Chocolate",price:58}]
+};
+const SECTIONS=[
+  {id:"especiales",title:"Especiales",img:"sec-especiales.png",note:"Gorditas $28"},
+  {id:"clasicas",title:"Clásicas",img:"sec-clasicas.png",note:"Gorditas $20"},
+  {id:"drinks",title:"Natural Drinks",img:"sec-drinks.png",note:"$39"},
+  {id:"cafe",title:"Café Caliente",img:"sec-cafe.png",note:"$25"},
+  {id:"frappes",title:"Frappes y Licuados",img:"sec-frappes.png",note:"$58"}
+];
+
+function slugify(s){return (s||'').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'-');}
+function ea(s){return (s||'').toString().replace(/\\/g,'\\\\').replace(/'/g,"\\'");}
+let soldOut={};
+let SIZESEL={}; // tortilla elegida por producto (slug -> nombre)
+
+/* ============ Token / enlace de 3 horas ============ */
+const TOKEN_TTL=3*60*60*1000;
+let TOKEN=null, LOCKED=false, WAIT_ORDER=null, _wasLocked=false, _prevWaitStatus='';
+function genToken(){return Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);}
+function newLink(){location.href='menu.html?t='+genToken();}
+function startApp(){
+  const p=new URLSearchParams(location.search);
+  TOKEN=(p.get('t')||'').trim();
+  const back=document.getElementById('back-link'); if(back) back.setAttribute('href','index.html');
+  if(typeof db==='undefined'||!db){ renderSections(); return; }
+  if(!TOKEN){ TOKEN=genToken(); try{history.replaceState({},'','menu.html?t='+TOKEN);}catch(e){} }
+  db.ref('tokens/'+TOKEN).once('value').then(s=>{
+    const rec=s.val();
+    const now=Date.now();
+    if(!rec){ db.ref('tokens/'+TOKEN).set({createdAt:new Date().toISOString(),ts:now}); }
+    else { const born=rec.ts||new Date(rec.createdAt||now).getTime(); if(now-born>TOKEN_TTL){ showExpired(); return; } }
+    renderSections();
+    watchSoldOut();
+    watchMyOrder();
+  }).catch(()=>{ renderSections(); });
+}
+function showExpired(){ document.getElementById('expired-screen').classList.remove('hidden'); }
+
+/* ============ Menú en vivo + agotados ============ */
+try{ if(db){ db.ref('menu').on('value',s=>{
+  const fb=s.val();
+  if(fb&&typeof fb==='object'&&Object.keys(fb).length){
+    const m={};
+    Object.keys(fb).forEach(k=>{const arr=Array.isArray(fb[k])?fb[k]:Object.values(fb[k]||{});m[k]=arr.filter(Boolean).map(it=>{const o={name:it.name,price:+it.price||0,desc:it.desc||''};if(it.sizes){const sz=(Array.isArray(it.sizes)?it.sizes:Object.values(it.sizes)).filter(Boolean).map(z=>({label:z.label,price:+z.price||0}));if(sz.length)o.sizes=sz;}return o;});});
+    Object.keys(m).forEach(k=>{MENU_DATA[k]=m[k];});
+    renderSections();
+  }
+}); } }catch(e){}
+function watchSoldOut(){ db.ref('soldOut').on('value',s=>{ soldOut=s.val()||{}; renderSections(); }); }
+function isSoldOut(name){ return !!soldOut[slugify(name)]; }
+
+/* ============ Render de secciones ============ */
+function renderSections(){
+  const cont=document.getElementById('sections');
+  cont.innerHTML=SECTIONS.map(sec=>{
+    const items=(MENU_DATA[sec.id]||[]);
+    const itemsHtml=items.map(it=>prodCard(it)).join('');
+    return `<section class="mb-10">
+      <div class="relative mb-4">
+        <img src="${sec.img}" class="sec-img" onerror="this.outerHTML='<div class=\\'sec-fallback\\'><span class=\\'brand-font text-3xl text-white\\'>${sec.title}</span></div>'">
+      </div>
+      <div class="flex items-baseline justify-between mb-3 px-1"><h2 class="brand-font text-2xl" style="color:var(--ink)">${sec.title}</h2><span class="text-sm font-semibold" style="color:var(--pink)">${sec.note}</span></div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${itemsHtml}</div>
+    </section>`;
+  }).join('');
+  refreshAllControls();
+}
+function prodCard(it){
+  const slug=slugify(it.name);
+  const off=isSoldOut(it.name);
+  const hasSizes=it.sizes&&it.sizes.length>0;
+  const sizeName=s=>s.label.split('$')[0].trim();
+  if(hasSizes&&!SIZESEL[slug])SIZESEL[slug]=sizeName(it.sizes[0]);
+  const price=hasSizes?it.sizes[0].price:it.price;
+  const tortillas=hasSizes?`<div class="flex gap-1.5 flex-wrap mt-2" id="tor-${slug}">`+it.sizes.map(s=>{const sn=sizeName(s);return `<button class="tortilla-btn ${SIZESEL[slug]===sn?'sel':''}" ${off?'disabled':''} onclick="pickTortilla('${slug}','${ea(sn)}')">${sn}</button>`;}).join('')+`</div>`:'';
+  return `<div class="prod-card p-3 ${off?'off':''}">
+    <div class="flex justify-between items-start gap-2">
+      <div class="flex-1 min-w-0">
+        <p class="font-semibold" style="color:var(--ink)">${it.name}</p>
+        ${it.desc?`<p class="text-xs mt-0.5" style="color:rgba(34,26,40,.55)">${it.desc}</p>`:''}
+        ${off?`<p class="text-xs font-bold mt-1" style="color:#dc2626"><i class="fas fa-ban"></i> Producto agotado</p>`:''}
+      </div>
+      <div class="text-right flex-shrink-0">
+        <span class="font-bold" style="color:var(--pink)">$${price}</span>
+        <div id="ctrl-${slug}" class="mt-1"></div>
+      </div>
+    </div>
+    ${tortillas}
+  </div>`;
+}
+window.pickTortilla=function(slug,sn){ SIZESEL[slug]=sn; const box=document.getElementById('tor-'+slug); if(box)box.querySelectorAll('.tortilla-btn').forEach(b=>b.classList.toggle('sel',b.textContent.trim()===sn)); renderControl(slug); };
+
+function findItem(slug){ for(const cat of Object.keys(MENU_DATA)){ const it=(MENU_DATA[cat]||[]).find(x=>slugify(x.name)===slug); if(it)return it; } return null; }
+function renderControl(slug){
+  const el=document.getElementById('ctrl-'+slug); if(!el)return;
+  const it=findItem(slug); if(!it)return;
+  if(isSoldOut(it.name)){ el.innerHTML=''; return; }
+  const hasSizes=it.sizes&&it.sizes.length>0;
+  const size=hasSizes?(SIZESEL[slug]||''):'';
+  const price=hasSizes?(it.sizes.find(s=>s.label.split('$')[0].trim()===size)||it.sizes[0]).price:it.price;
+  const ci=cart.find(i=>i.name===it.name&&(i.size||'')===(size||''));
+  const qty=ci?ci.qty:0;
+  if(qty<=0){ el.innerHTML=`<button class="add-btn w-8 h-8 rounded-full font-bold text-lg" onclick="addToCart('${ea(it.name)}',${price},'${ea(size)}')">+</button>`; }
+  else { el.innerHTML=`<div class="flex items-center gap-1.5 justify-end"><button class="qty-btn" style="background:rgba(34,26,40,.1);color:var(--ink)" onclick="removeFromCart('${ea(it.name)}','${ea(size)}')">−</button><span class="font-bold" style="color:var(--ink)">${qty}</span><button class="qty-btn add-btn" onclick="addToCart('${ea(it.name)}',${price},'${ea(size)}')">+</button></div>`; }
+}
+function refreshAllControls(){ Object.keys(SIZESEL).forEach(renderControl); document.querySelectorAll('[id^="ctrl-"]').forEach(el=>renderControl(el.id.slice(5))); }
+
+/* ============ Carrito ============ */
+let cart=[];
+function key(n,s){return n+'|'+(s||'');}
+window.addToCart=function(name,price,size){
+  size=size||'';
+  const ex=cart.find(i=>key(i.name,i.size)===key(name,size));
+  if(ex)ex.qty++; else cart.push({name,price,size,qty:1});
+  updateCartUI(); showToast('+ '+name+(size?' ('+size+')':''));
+};
+window.removeFromCart=function(name,size){
+  const i=cart.findIndex(x=>key(x.name,x.size)===key(name,size||''));
+  if(i<0)return; if(cart[i].qty>1)cart[i].qty--; else cart.splice(i,1); updateCartUI();
+};
+function clearCart(){cart=[];updateCartUI();}
+function updateCartUI(){
+  const total=cart.reduce((s,i)=>s+i.price*i.qty,0), count=cart.reduce((s,i)=>s+i.qty,0);
+  const badge=document.getElementById('cart-badge'); badge.textContent=count; count>0?badge.classList.remove('hidden'):badge.classList.add('hidden');
+  document.getElementById('cart-total').textContent='$'+total;
+  const fc=document.getElementById('float-cart'), open=document.getElementById('cart-panel').classList.contains('open');
+  if(count>0&&!open){fc.classList.remove('hidden');fc.classList.add('flex');}else{fc.classList.add('hidden');fc.classList.remove('flex');}
+  document.getElementById('float-cart-count').textContent=count+' art.'; document.getElementById('float-cart-total').textContent='$'+total;
+  const el=document.getElementById('cart-items');
+  if(cart.length===0){el.innerHTML=`<p class="text-center py-8 text-sm" style="color:rgba(34,26,40,.4)">Tu carrito está vacío</p>`;refreshAllControls();return;}
+  el.innerHTML=cart.map(item=>`<div class="item-row py-3 flex items-center justify-between gap-3"><div class="flex-1 min-w-0"><p class="text-sm font-medium truncate" style="color:var(--ink)">${item.name}${item.size?` <span style="color:rgba(34,26,40,.5)">(${item.size})</span>`:''}</p><p class="text-xs" style="color:var(--pink)">$${item.price} c/u</p></div><div class="flex items-center gap-2"><button class="qty-btn" style="background:rgba(34,26,40,.1);color:var(--ink)" onclick="removeFromCart('${ea(item.name)}','${ea(item.size||'')}')">−</button><span class="font-bold w-5 text-center text-sm" style="color:var(--ink)">${item.qty}</span><button class="qty-btn add-btn" onclick="addToCart('${ea(item.name)}',${item.price},'${ea(item.size||'')}')">+</button></div><span class="font-bold text-sm w-14 text-right" style="color:var(--ink)">$${item.price*item.qty}</span></div>`).join('');
+  refreshAllControls();
+}
+function openCart(){document.getElementById('cart-panel').classList.add('open');document.getElementById('cart-overlay').classList.add('active');document.getElementById('float-cart').classList.add('hidden');document.getElementById('float-cart').classList.remove('flex');}
+function closeCart(){document.getElementById('cart-panel').classList.remove('open');document.getElementById('cart-overlay').classList.remove('active');updateCartUI();}
+
+/* ============ Tipo de pedido + ubicación ============ */
+let TIPO='', GEO=null;
+window.setTipo=function(t){
+  TIPO=t;
+  document.getElementById('tipo-llevar').classList.toggle('sel',t==='llevar');
+  document.getElementById('tipo-recoger').classList.toggle('sel',t==='recoger');
+  document.getElementById('geo-wrap').classList.toggle('hidden',t!=='llevar');
+};
+window.shareLocation=function(){
+  if(!navigator.geolocation){document.getElementById('geo-status').textContent='Tu dispositivo no permite ubicación.';return;}
+  document.getElementById('geo-status').textContent='Obteniendo ubicación...';
+  navigator.geolocation.getCurrentPosition(pos=>{
+    GEO={lat:+pos.coords.latitude.toFixed(6),lng:+pos.coords.longitude.toFixed(6)};
+    document.getElementById('geo-btn').innerHTML='<i class="fas fa-check"></i> Ubicación compartida';
+    document.getElementById('geo-btn').style.background='#dcfce7';document.getElementById('geo-btn').style.color='#16a34a';document.getElementById('geo-btn').style.borderColor='#16a34a';
+    document.getElementById('geo-status').innerHTML='✓ <a href="https://www.google.com/maps?q='+GEO.lat+','+GEO.lng+'" target="_blank" style="color:var(--pink);text-decoration:underline">Ver en mapa</a>';
+  },err=>{ document.getElementById('geo-status').textContent='No pudimos obtener tu ubicación. Activa el GPS y permite el acceso.'; },{enableHighAccuracy:true,timeout:10000});
+};
+
+/* ============ Enviar pedido ============ */
+function sendOrder(){
+  if(cart.length===0){showToast('Agrega algo primero 😊');return;}
+  const name=document.getElementById('c-name').value.trim();
+  const phone=document.getElementById('c-phone').value.trim();
+  const empresa=document.getElementById('c-empresa').value.trim();
+  if(!name){showToast('Escribe tu nombre 🙂');return;}
+  if(phone.replace(/\D/g,'').length<10){showToast('Escribe un celular válido (10 dígitos) 📱');return;}
+  if(!TIPO){showToast('Elige: para llevar o recoger');return;}
+  if(TIPO==='llevar'&&!GEO){showToast('Comparte tu ubicación para llevar 📍');return;}
+  if(typeof db==='undefined'||!db){showToast('⚠️ Falta configurar Firebase');return;}
+  const id=Date.now();
+  const items=cart.map(i=>({name:i.name,price:i.price,qty:i.qty,size:i.size||''}));
+  const order={id,token:TOKEN||'',table:name,phone,empresa,tipo:TIPO,items,total:items.reduce((s,i)=>s+i.price*i.qty,0),notes:document.getElementById('c-notes').value.trim(),status:'nuevo',tableReady:true,tableReadyAt:new Date().toISOString(),createdAt:new Date().toISOString()};
+  if(TIPO==='llevar'&&GEO)order.location=GEO;
+  db.ref('orders/'+id).set(order).then(()=>{
+    if(TOKEN)db.ref('tokens/'+TOKEN+'/orderId').set(id);
+    clearCart();closeCart();showToast('¡Pedido enviado! 🎉');
+  }).catch(err=>{console.error(err);showToast('Error al enviar. Revisa tu conexión.');});
+}
+
+/* ============ Bloqueo + pantalla de espera (por token) ============ */
+function itemStateC(i){return i&&i.state?i.state:'pendiente';}
+function allDeliveredC(o){const it=(o&&o.items)||[];return it.length>0&&it.every(i=>itemStateC(i)==='entregado');}
+function watchMyOrder(){
+  if(!db||!TOKEN)return;
+  db.ref('orders').on('value',s=>{
+    const all=s.val()||{};
+    const mine=Object.values(all).filter(o=>o&&o.token===TOKEN&&o.status!=='cancelado').sort((a,b)=>(b.id||0)-(a.id||0));
+    WAIT_ORDER=mine.find(o=>!o.kitchenDone&&!allDeliveredC(o))||null;
+    LOCKED=!!WAIT_ORDER;
+    applyLock();
+  });
+}
+function applyLock(){
+  const ws=document.getElementById('wait-screen');
+  if(LOCKED&&WAIT_ORDER){ws.classList.remove('hidden');renderWait();}
+  else ws.classList.add('hidden');
+  if(!LOCKED&&_wasLocked){showToast('¡Pedido entregado! Gracias 🙌');_prevWaitStatus='';}
+  _wasLocked=LOCKED;
+}
+function renderWait(){
+  const o=WAIT_ORDER;if(!o)return;
+  const items=o.items||[];
+  const hayListos=items.some(i=>itemStateC(i)==='listo');
+  const state=hayListos?'listo':(o.status==='preparando'?'preparando':'espera');
+  if(state!==_prevWaitStatus){try{navigator.vibrate&&navigator.vibrate([120,60,120]);}catch(e){}_prevWaitStatus=state;}
+  const icon=document.getElementById('wait-icon'),title=document.getElementById('wait-title'),sub=document.getElementById('wait-sub'),timer=document.getElementById('wait-timer');
+  if(state==='espera'){icon.textContent='✅';title.textContent='¡Pedido recibido!';sub.textContent='La cocina lo va a preparar en un momento.';timer.classList.add('hidden');}
+  else if(state==='preparando'){icon.textContent='🍳';title.textContent='Tu pedido está en preparación';sub.textContent='Tiempo estimado:';timer.classList.remove('hidden');updateCountdown();}
+  else{icon.textContent='🔔';title.textContent='¡Tu pedido está listo!';sub.textContent=(o.tipo==='recoger'?'Puedes pasar a recoger:':'Va en camino / listo para entregar:');timer.classList.add('hidden');}
+  document.getElementById('wait-items').innerHTML=items.map(i=>{const st=itemStateC(i);const badge=st==='entregado'?'<span style="opacity:.5">✓ entregado</span>':st==='listo'?'<span style="color:#ff8ac9;font-weight:700">🔔 listo</span>':'<span style="opacity:.7">⏳ preparando</span>';return `<div class="flex items-center justify-between gap-6 py-1.5 text-base border-b" style="border-color:rgba(255,255,255,.15)"><span>${i.qty}× ${i.name}${i.size?' ('+i.size+')':''}</span> ${badge}</div>`;}).join('');
+}
+function updateCountdown(){
+  const o=WAIT_ORDER,timer=document.getElementById('wait-timer');
+  if(!o||o.status!=='preparando'||!o.prepStartedAt||!o.prepMinutes||!timer)return;
+  const end=new Date(o.prepStartedAt).getTime()+(+o.prepMinutes)*60000;
+  const rem=Math.max(0,Math.floor((end-Date.now())/1000)),mm=Math.floor(rem/60),ss=rem%60;
+  timer.textContent=rem>0?(mm+':'+String(ss).padStart(2,'0')):'¡Ya casi!';
+}
+setInterval(()=>{if(LOCKED&&WAIT_ORDER&&WAIT_ORDER.status==='preparando')updateCountdown();},1000);
+
+function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+
+startApp();
+</script>
+</body>
+</html>
